@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "integral-accord-472414-t0"
+  },
+  "targets": {
+    "integral-accord-472414-t0": {
+      "hosting": {
+        "trip-planner": [
+          "trip-planner-mvp-57d24"
+        ]
+      }
+    }
+  }
+}

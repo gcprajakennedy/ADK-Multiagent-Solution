@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Trip Generation API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        #result {
+            background: white;
+            padding: 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            border: 1px solid #ddd;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Trip Generation API</h1>
+    <p>This page tests if your backend API is working correctly.</p>
+    
+    <div>
+        <button onclick="testBackendHealth()">1. Test Backend Health</button>
+        <button onclick="testTripGenerationQuick()">2. Test QUICK Generation (Fast)</button>
+        <button onclick="testTripGeneration()">3. Test FULL Generation (Slow)</button>
+        <button onclick="clearResult()">Clear</button>
+    </div>
+    
+    <div style="background: #fff3cd; padding: 10px; margin: 10px 0; border-radius: 5px; border: 1px solid #ffc107;">
+        <strong>⚡ TIP:</strong> If backend health works but full generation hangs, try "Quick Generation" first!
+    </div>
+    
+    <div id="status"></div>
+    <pre id="result"></pre>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status ' + type;
+            statusDiv.innerHTML = message;
+        }
+        
+        function showResult(text) {
+            document.getElementById('result').textContent = text;
+        }
+        
+        function clearResult() {
+            document.getElementById('result').textContent = '';
+            document.getElementById('status').innerHTML = '';
+        }
+        
+        async function testBackendHealth() {
+            showStatus('Testing if backend is running...', 'info');
+            showResult('Connecting to ' + API_URL + '...');
+            
+            try {
+                const response = await fetch(API_URL + '/');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showStatus('✅ Backend is running!', 'success');
+                    showResult('Backend Response:\\n' + JSON.stringify(data, null, 2));
+                } else {
+                    showStatus('❌ Backend returned error', 'error');
+                    showResult('Status: ' + response.status + '\\n' + JSON.stringify(data, null, 2));
+                }
+            } catch (error) {
+                showStatus('❌ Cannot connect to backend! Make sure it is running on port 8000', 'error');
+                showResult('Error: ' + error.message + '\\n\\nMake sure you run:\\ncd backend\\npython -m uvicorn main:app --reload --port 8000');
+            }
+        }
+        
+        async function testTripGenerationQuick() {
+            showStatus('Testing QUICK trip generation (no extra services)...', 'info');
+            showResult('Generating trip to Kolkata (QUICK MODE)...\\n\\nThis should take 8-12 seconds...');
+            
+            const requestBody = {
+                destination: "Kolkata",
+                start_date: "2025-11-01",
+                end_date: "2025-11-05",
+                budget: 20000,
+                num_travelers: 1,
+                preferences: {
+                    themes: ["adventure"],
+                    accommodation_type: "hotel",
+                    pace: "moderate",
+                    group_type: "solo"
+                }
+            };
+            
+            try {
+                const startTime = Date.now();
+                
+                const response = await fetch(API_URL + '/api/v1/trips/generate/quick', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                const endTime = Date.now();
+                const duration = ((endTime - startTime) / 1000).toFixed(2);
+                
+                const data = await response.json();
+                
+                // Check response structure
+                let statusMessage = '';
+                let statusType = 'error';
+                
+                if (!response.ok) {
+                    statusMessage = '❌ API returned error status: ' + response.status;
+                    showResult('ERROR Response:\\n' + JSON.stringify(data, null, 2));
+                } else if (!data.success) {
+                    statusMessage = '❌ Generation failed: ' + (data.message || 'Unknown error');
+                    showResult('Failed Response:\\n' + JSON.stringify(data, null, 2));
+                } else if (!data.trip) {
+                    statusMessage = '❌ No trip data in response';
+                    showResult('Response missing trip:\\n' + JSON.stringify(data, null, 2));
+                } else if (!data.trip.id && !data.trip.trip_id) {
+                    statusMessage = '❌ Trip ID is missing!';
+                    showResult('Trip has no ID:\\n' + JSON.stringify(data.trip, null, 2));
+                } else {
+                    const tripId = data.trip.id || data.trip.trip_id;
+                    statusMessage = '✅ QUICK SUCCESS! Trip generated in ' + duration + 's with ID: ' + tripId;
+                    statusType = 'success';
+                    
+                    let resultText = 'QUICK GENERATION SUCCESS!\\n';
+                    resultText += '============================\\n';
+                    resultText += 'Generation Time: ' + duration + ' seconds (FAST!)\\n';
+                    resultText += 'Trip ID: ' + tripId + '\\n';
+                    resultText += 'Destination: ' + data.trip.destination + '\\n';
+                    resultText += '\\n✅ This proves Vertex AI is working!\\n';
+                    resultText += '\\nIf QUICK works but FULL hangs, the problem is in:\\n';
+                    resultText += '- Weather service\\n';
+                    resultText += '- Safety service\\n';
+                    resultText += '- Cultural insights service\\n';
+                    resultText += '- MCP server\\n';
+                    resultText += '\\nFull Response:\\n';
+                    resultText += JSON.stringify(data, null, 2);
+                    
+                    showResult(resultText);
+                }
+                
+                showStatus(statusMessage, statusType);
+                
+            } catch (error) {
+                showStatus('❌ Network error: ' + error.message, 'error');
+                showResult('ERROR: ' + error.message + '\\n\\nMake sure backend is running!');
+            }
+        }
+        
+        async function testTripGeneration() {
+            showStatus('Testing FULL trip generation (with all services)...', 'info');
+            showResult('Generating trip to Kolkata (FULL MODE)...\\n\\nThis may take 20-30 seconds...');
+            
+            const requestBody = {
+                destination: "Kolkata",
+                start_date: "2025-11-01",
+                end_date: "2025-11-05",
+                budget: 20000,
+                num_travelers: 1,
+                preferences: {
+                    themes: ["adventure"],
+                    accommodation_type: "hotel",
+                    pace: "moderate",
+                    group_type: "solo"
+                }
+            };
+            
+            try {
+                const startTime = Date.now();
+                
+                const response = await fetch(API_URL + '/api/v1/trips/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                const endTime = Date.now();
+                const duration = ((endTime - startTime) / 1000).toFixed(2);
+                
+                const data = await response.json();
+                
+                // Check response structure
+                let statusMessage = '';
+                let statusType = 'error';
+                
+                if (!response.ok) {
+                    statusMessage = '❌ API returned error status: ' + response.status;
+                    showResult('ERROR Response:\\n' + JSON.stringify(data, null, 2));
+                } else if (!data.success) {
+                    statusMessage = '❌ Generation failed: ' + (data.message || 'Unknown error');
+                    showResult('Failed Response:\\n' + JSON.stringify(data, null, 2));
+                } else if (!data.trip) {
+                    statusMessage = '❌ No trip data in response';
+                    showResult('Response missing trip:\\n' + JSON.stringify(data, null, 2));
+                } else if (!data.trip.id && !data.trip.trip_id) {
+                    statusMessage = '❌ Trip ID is missing!';
+                    showResult('Trip has no ID:\\n' + JSON.stringify(data.trip, null, 2));
+                } else {
+                    const tripId = data.trip.id || data.trip.trip_id;
+                    statusMessage = '✅ SUCCESS! Trip generated in ' + duration + 's with ID: ' + tripId;
+                    statusType = 'success';
+                    
+                    let resultText = 'SUCCESS!\\n';
+                    resultText += '==========\\n';
+                    resultText += 'Generation Time: ' + duration + ' seconds\\n';
+                    resultText += 'Trip ID: ' + tripId + '\\n';
+                    resultText += 'Destination: ' + data.trip.destination + '\\n';
+                    resultText += 'Days: ' + (data.trip.daily_itinerary ? data.trip.daily_itinerary.length : 0) + '\\n';
+                    resultText += '\\nFull Response:\\n';
+                    resultText += JSON.stringify(data, null, 2);
+                    
+                    showResult(resultText);
+                }
+                
+                showStatus(statusMessage, statusType);
+                
+            } catch (error) {
+                showStatus('❌ Network error: ' + error.message, 'error');
+                showResult('ERROR: ' + error.message + '\\n\\nMake sure backend is running!');
+            }
+        }
+        
+        // Auto-test backend health on load
+        window.addEventListener('load', function() {
+            setTimeout(testBackendHealth, 500);
+        });
+    </script>
+</body>
+</html>

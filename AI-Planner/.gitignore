@@ -1,0 +1,60 @@
+# Environment variables - IMPORTANT: Never commit these!
+.env
+.env.local
+.env.production
+.env.development
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+
+# Service account keys - NEVER commit these!
+service-account-key.json
+*.json.key
+*-key.json
+credentials.json
+serviceAccountKey.json
+
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+ENV/
+
+# Build outputs
+frontend/build/
+frontend/dist/
+backend/dist/
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Testing
+coverage/
+.pytest_cache/
+.coverage
+
+# Misc
+*.bak
+*.tmp
+.cache/
